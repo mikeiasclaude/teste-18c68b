@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#FCFAF9">
+<meta name="format-detection" content="telephone=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; media-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Korean Voice - teste com playback</title>
+<link rel="icon" href="kv.svg">
+<style>
+@font-face{font-family:Jost;src:url(jost.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{--papel:#FCFAF9;--linha:#DBD7D3;--tinta:#151311;--cinza:#625C56;--ambar:#F7A320;--ferro:#A8201A}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--papel);color:var(--tinta);font:400 18px/1.4 Jost,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{max-width:480px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) max(20px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+[hidden]{display:none!important}
+header{display:flex;align-items:center;gap:11px;height:64px;font-size:13.5px;font-weight:500;letter-spacing:.17em}
+header img{width:30px;height:27px}
+header span{margin-left:auto;font-size:15px;letter-spacing:0;font-weight:400;color:var(--cinza)}
+ol.passos{list-style:none;padding:0;display:flex;gap:6px;margin-bottom:26px}
+ol.passos li{flex:1;border-top:3px solid var(--linha);padding-top:7px;font-size:15px;color:var(--cinza)}
+ol.passos li.feito{border-color:var(--tinta)}
+ol.passos li.agora{border-color:var(--ambar);color:var(--tinta);font-weight:500}
+main{flex:1}
+h1{font-size:29px;line-height:1.15;font-weight:500;letter-spacing:-.01em;outline:0}
+h1+p{color:var(--cinza);margin-top:7px}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+.b{display:flex;align-items:center;justify-content:center;width:100%;min-height:58px;padding:10px 16px;border:1px solid var(--tinta);border-radius:2px;background:var(--tinta);color:var(--papel);font-weight:500;font-size:19px;margin-top:14px}
+.b.claro{background:none;color:var(--tinta)}
+.b.ambar{background:var(--ambar);border-color:var(--ambar);color:var(--tinta)}
+.b:disabled{opacity:.38}
+.b:active{transform:translateY(1px)}
+.l{background:none;border:0;border-bottom:1px solid var(--tinta);padding:6px 0 1px;font-weight:500}
+.l:disabled{opacity:.35}
+.l.volta{border:0;color:var(--cinza);font-weight:400;min-height:44px;margin-top:8px}
+:focus-visible{outline:2px solid var(--ambar);outline-offset:3px}
+.linha{border-top:1px solid var(--linha);padding:15px 0;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.linha>div{min-width:0}
+.linha small,.peq{display:block;color:var(--cinza);font-size:16px;line-height:1.35}
+.linha b{font-weight:500}
+.bloco{margin-top:24px}
+.bloco .linha:last-child{border-bottom:1px solid var(--linha)}
+.esc{width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--linha);padding:17px 0;display:flex;gap:14px;align-items:center;font-size:20px;font-weight:500}
+.esc small{display:block;font-size:16px;font-weight:400;color:var(--cinza)}
+.esc i{flex:none;width:24px;height:24px;border:1.5px solid var(--tinta);border-radius:50%}
+.esc[aria-checked=true] i{border-width:7px;border-color:var(--ambar)}
+.esc:last-child{border-bottom:1px solid var(--linha)}
+.num{font-size:56px;line-height:1;font-weight:400;letter-spacing:-.03em}
+.num small{font-size:22px;letter-spacing:0;color:var(--cinza)}
+.recado{margin-top:14px;padding-left:12px;border-left:3px solid var(--ambar);font-size:17px}
+.recado.ruim{border-color:var(--ferro)}
+.chave{flex:none;width:60px;height:34px;border-radius:17px;border:1.5px solid var(--tinta);background:none;position:relative;padding:0}
+.chave::before{content:'';position:absolute;inset:-8px}
+.chave::after{content:'';position:absolute;left:4px;top:4px;width:23px;height:23px;border-radius:50%;background:var(--tinta);transition:transform .15s}
+.chave[aria-checked=true]{background:var(--ambar)}
+.chave[aria-checked=true]::after{transform:translateX(26px)}
+.chave:disabled{opacity:.35}
+canvas{display:block;width:100%;height:120px;margin-top:20px;border-top:1px solid var(--linha);border-bottom:1px solid var(--linha);touch-action:pan-y}
+.tempo{display:flex;justify-content:space-between;color:var(--cinza);font-size:16px;padding-top:6px}
+.barra{height:3px;background:var(--linha);margin-top:20px}.barra i{display:block;height:100%;width:100%;background:var(--ambar);transform-origin:0 50%;transform:scaleX(0)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:40px;background:none;margin:0;display:block}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:var(--linha)}
+input[type=range]::-moz-range-track{height:3px;background:var(--linha)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-12px;border-radius:50%;background:var(--tinta);border:0}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--tinta);border:0}
+.vol{display:grid;grid-template-columns:86px 1fr;align-items:center;border-top:1px solid var(--linha);padding:7px 0;font-weight:500}
+.par{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.par .b{font-size:16px;padding:10px 4px;white-space:nowrap;min-height:54px;margin-top:10px}
+select{width:100%;min-height:48px;border:1px solid var(--linha);border-radius:2px;background:var(--papel);padding:0 10px;margin-top:6px}
+footer{margin-top:34px;padding-top:14px;border-top:1px solid var(--linha);font-size:15.5px;color:var(--cinza)}
+footer button{font-size:16px;color:var(--tinta)}
+footer pre{white-space:pre-wrap;word-break:break-word;font:14px/1.45 ui-monospace,Menlo,monospace;margin-top:12px;color:var(--tinta);-webkit-user-select:text;user-select:text}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><img src="kv.svg" alt="">KOREAN VOICE<span>teste</span></header>
+<ol class="passos" aria-label="Passos"><li data-p="1">Playback</li><li data-p="2">Fone</li><li data-p="3">Gravar</li><li data-p="4">Ouvir</li></ol>
+<main>
+
+<section id="t1">
+  <h1 tabindex="-1">Escolha o playback</h1>
+  <p>A música que vai tocar enquanto você canta.</p>
+  <input type="file" id="arq" accept="audio/*,.mp3,.m4a,.wav,.aac" hidden>
+  <button class="b" id="escolher">ESCOLHER PLAYBACK</button>
+  <button class="b claro" id="exemplo">USAR UM EXEMPLO</button>
+  <div class="bloco" id="ficha" hidden>
+    <div class="linha"><div><b id="nome"></b><small id="dura"></small></div></div>
+    <div class="linha"><div><small>Tom da música</small><b id="tom">Ouvindo</b><small id="tom2"></small></div></div>
+  </div>
+  <p class="recado ruim" id="r1" role="status" hidden></p>
+  <button class="b ambar" id="ir2" hidden>CONTINUAR</button>
+</section>
+
+<section id="t2" hidden>
+  <h1 tabindex="-1">Use fone</h1>
+  <p>Assim o playback não entra na gravação da sua voz.</p>
+  <div class="bloco" role="radiogroup" aria-label="Fone">
+    <button class="esc" role="radio" aria-checked="false" data-fone="fio"><i></i><span>Fone com fio</span></button>
+    <button class="esc" role="radio" aria-checked="false" data-fone="bt"><i></i><span>Fone sem fio<small>AirPods e outros Bluetooth</small></span></button>
+    <button class="esc" role="radio" aria-checked="false" data-fone="sem"><i></i><span>Sem fone<small>Só para testar</small></span></button>
+  </div>
+  <div id="medida" style="margin-top:20px" hidden>
+    <div style="padding-bottom:10px"><div><small class="peq" id="rot">Atraso informado pelo aparelho</small><span class="num"><span id="ms">?</span> <small>ms</small></span></div></div>
+    <p class="peq" id="expl"></p>
+    <div class="barra" id="bmede" hidden><i></i></div>
+    <p class="recado" id="r2" role="status" hidden></p>
+    <button class="b claro" id="medir">MEDIR O ATRASO</button>
+    <div id="qualmic" hidden style="margin-top:16px"><small class="peq">Microfone</small><select id="mics" aria-label="Microfone"></select></div>
+    <button class="b ambar" id="ir3">CONTINUAR</button>
+  </div>
+  <button class="l volta" data-vai="1">Voltar</button>
+</section>
+
+<section id="t3" hidden>
+  <h1 tabindex="-1" id="h3">Cante junto</h1>
+  <p id="p3">A contagem é de 3 segundos. Depois o playback começa.</p>
+  <canvas id="onda3" height="120"></canvas>
+  <div class="tempo"><span id="t3a">0:00</span><span id="t3b"></span></div>
+  <div class="linha" style="margin-top:18px;border-bottom:1px solid var(--linha)"><div><b id="lo">Ouvir minha voz</b><small id="so"></small></div><button class="chave" role="switch" aria-checked="false" aria-labelledby="lo" id="ouvir"></button></div>
+  <p class="recado ruim" id="r3" role="status" hidden></p>
+  <button class="b ambar" id="gravar">GRAVAR</button>
+  <button class="l volta" data-vai="2" id="volta3">Voltar</button>
+</section>
+
+<section id="t4" hidden>
+  <h1 tabindex="-1">Ouça como ficou</h1>
+  <canvas id="onda4" height="120"></canvas>
+  <div class="tempo"><span id="t4a">0:00</span><span id="t4b"></span></div>
+  <button class="b" id="tocar">OUVIR</button>
+  <div class="bloco">
+    <label class="vol">Voz<input type="range" id="vv" min="0" max="150" value="100"></label>
+    <label class="vol">Playback<input type="range" id="vp" min="0" max="150" value="80"></label>
+    <div class="linha"><div><b id="le">Efeito na voz</b><small>Leve, só para este teste</small></div><button class="chave" role="switch" aria-checked="true" aria-labelledby="le" id="efeito"></button></div>
+    <div style="border-top:1px solid var(--linha);padding:14px 0"><b style="font-weight:500">A voz está fora do tempo?</b><small class="peq" id="aj"></small>
+      <div class="par"><button class="b claro" id="adianta">VOZ ATRASADA</button><button class="b claro" id="atrasa">VOZ ADIANTADA</button></div></div>
+  </div>
+  <p class="recado" id="r4" role="status" hidden></p>
+  <button class="b ambar" id="salvar">SALVAR A MÚSICA</button>
+  <button class="b claro" id="soVoz">SALVAR SÓ A VOZ</button>
+  <button class="l volta" data-vai="3">Gravar de novo</button>
+</section>
+</main>
+<footer>Tudo fica no seu aparelho. Nada é enviado.<br><button class="l" id="copiar">Copiar números do teste</button><pre id="numeros" hidden></pre></footer>
+<script src="conta.js"></script><script src="exemplo.js"></script><script src="app.js"></script>
+</body>
+</html>
