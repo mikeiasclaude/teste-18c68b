@@ -1,0 +1,33 @@
+// Arquivo M4A feito com o codificador AAC do proprio aparelho (WebCodecs), aos pedacos. Sem codificador, quem chama usa WAV.
+globalThis.M4A = (() => {
+  const SR = 48000, une = l => { const o = new Uint8Array(l.reduce((s, x) => s + x.length, 0)); let p = 0; for (const x of l) { o.set(x, p); p += x.length; } return o; }, w32 = (...l) => { const o = new Uint8Array(4 * l.length), v = new DataView(o.buffer); l.forEach((x, i) => v.setUint32(4 * i, x)); return o; }, w16 = (...l) => { const o = new Uint8Array(2 * l.length), v = new DataView(o.buffer); l.forEach((x, i) => v.setUint16(2 * i, x)); return o; }, txt = s => Uint8Array.from(s, c => c.charCodeAt(0)), cx = (t, ...c) => { const d = une(c); return une([w32(d.length + 8), txt(t), d]); };
+  const U = globalThis;
+  async function serve() {   // maior qualidade que o aparelho aceita
+    if (!U.AudioEncoder || !U.AudioData) return null; for (const bitrate of [256000, 192000, 160000, 128000]) for (const bitrateMode of ['constant', undefined]) { const c = { codec: 'mp4a.40.2', sampleRate: SR, numberOfChannels: 2, bitrate, ...(bitrateMode && { bitrateMode }) }; try { if ((await AudioEncoder.isConfigSupported(c)).supported) return c; } catch { } } return null;
+  }
+  const espera = async (c, max) => { while (c.encodeQueueSize > max || c.decodeQueueSize > max) await new Promise(r => { c.addEventListener?.('dequeue', r, { once: true }); setTimeout(r, 30); }); };
+  function config(u) {   // o Safari entrega a configuracao dentro de um pacote ES; o arquivo quer so o miolo
+    if (u && u[0] === 3) { let p = 1; const tam = () => { let n = 0, b; do { b = u[p++]; n = n << 7 | b & 127; } while (b & 128); return n; }; tam(); p += 3; if (u[p++] !== 4) return null; tam(); p += 13; if (u[p++] !== 5) return null; const n = tam(); u = u.slice(p, p + n); } return u?.length >= 2 && u[0] >> 3 === 2 ? u : Uint8Array.of(0x11, 0x90);   // AAC-LC, 48 kHz, 2 canais
+  }
+  class Codifica {   // poe(E, D, n) ... fim() -> { quadros, asc, desc, taxa }
+    constructor(cfg) { this.cfg = cfg; this.q = []; this.p = 0; this.c = new AudioEncoder({ output: (k, i) => { const u = new Uint8Array(k.byteLength); k.copyTo(u); this.q.push(u); const d = i?.decoderConfig?.description; if (d && !this.desc) this.desc = new Uint8Array(ArrayBuffer.isView(d) ? d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) : d.slice(0)); }, error: e => this.erro = e }); this.c.configure(cfg); }
+    async poe(E, D, n) { const t = new Float32Array(2 * n); t.set(E.subarray(0, n)); t.set(D.subarray(0, n), n); const a = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(this.p / SR * 1e6), data: t }); this.p += n; this.c.encode(a); a.close(); await espera(this.c, 6); if (this.erro) throw this.erro; }
+    async fim() { await this.c.flush(); this.c.close(); if (this.erro) throw this.erro; const asc = config(this.desc); return { quadros: this.q, asc, desc: this.desc || asc, taxa: this.cfg.bitrate }; }
+  }
+  async function abre(r, sai) {   // decodifica de volta, para conferir o que a pessoa vai ouvir
+    let erro, n = 0; const d = new AudioDecoder({ output: a => { const l = [0, 1].map(c => { const x = new Float32Array(a.numberOfFrames); a.copyTo(x, { planeIndex: Math.min(c, a.numberOfChannels - 1), format: 'f32-planar' }); return x; }); n += a.numberOfFrames; a.close(); sai(l[0], l[1]); }, error: e => erro = e }); d.configure({ codec: 'mp4a.40.2', sampleRate: SR, numberOfChannels: 2, description: r.desc });
+    for (let i = 0; i < r.quadros.length; i++) { d.decode(new EncodedAudioChunk({ type: 'key', timestamp: Math.round(i * 1024 / SR * 1e6), data: r.quadros[i] })); if (i % 32 === 0) await espera(d, 64); if (erro) throw erro; } await d.flush(); d.close(); if (erro) throw erro; return n;
+  }
+  let atr = null; async function atraso(cfg) {   // quantas amostras este codificador poe na frente: codifica um estalo e ve onde saiu
+    if (atr) return atr; if (!U.AudioDecoder) return atr = 2112; const em = SR >> 1, x = new Float32Array(SR), y = []; for (let i = 0; i < 400; i++) x[em + i] = .5 * Math.exp(-i / 60) * Math.sin(i * .35); const c = new Codifica(cfg); await c.poe(x, x, SR); await c.poe(new Float32Array(4096), new Float32Array(4096), 4096); const r = await c.fim(), n = await abre(r, E => y.push(E)), z = new Float32Array(n); let o = 0; for (const u of y) { z.set(u, o); o += u.length; }
+    let m = 0, k = -1; for (let l = -3000; l < 6000 && em + l + 400 < n; l++) { let s = 0; for (let i = 0; i < 400; i++) s += x[em + i] * z[em + l + i]; if (s > m) { m = s; k = l; } } const fora = r.quadros.length * 1024 - n; return atr = Math.max(0, k + (fora > 0 ? fora : 0));   // se o decodificador ja jogou o comeco fora, soma de volta
+  }
+  function arquivo(r, N, atraso) {   // N = amostras de musica. A lista de edicao manda o tocador pular o comeco tecnico
+    const q = r.quadros, nq = q.length, B = 24, grupos = Math.ceil(nq / B), tam = q.map(x => x.length), d = (t, ...c) => { const u = une(c); return une([Uint8Array.of(t, 128, 128, 128, u.length), u]); }, maior = Math.max(...tam), ms = Math.round(N * 1000 / SR), MAT = w32(65536, 0, 0, 0, 65536, 0, 0, 0, 0x40000000), ft = cx('ftyp', txt('M4A '), w32(0), txt('M4A mp42isom'));
+    const esds = cx('esds', w32(0), d(3, Uint8Array.of(0, 0, 0), d(4, Uint8Array.of(64, 21, maior >> 15 & 255, maior >> 7 & 255, maior << 1 & 255), w32(r.taxa, r.taxa), d(5, r.asc)), d(6, Uint8Array.of(2)))), resto = nq - (grupos - 1) * B;
+    const moov = base => { const pos = []; let o = base; for (let i = 0; i < nq; i++) { if (i % B === 0) pos.push(o); o += tam[i]; } return cx('moov', cx('mvhd', w32(0, 0, 0, 1000, ms, 65536), w16(256, 0), w32(0, 0), MAT, w32(0, 0, 0, 0, 0, 0, 2)), cx('trak', cx('tkhd', w32(7, 0, 0, 1, 0, ms, 0, 0), w16(0, 0, 256, 0), MAT, w32(0, 0)), cx('edts', cx('elst', w32(0, 1, ms, atraso, 65536))), cx('mdia', cx('mdhd', w32(0, 0, 0, SR, nq * 1024), w16(0x55c4, 0)), cx('hdlr', w32(0, 0), txt('soun'), w32(0, 0, 0), Uint8Array.of(0)), cx('minf', cx('smhd', w32(0, 0)), cx('dinf', cx('dref', w32(0, 1), cx('url ', w32(1)))),
+      cx('stbl', cx('stsd', w32(0, 1), cx('mp4a', w32(0), w16(0, 1), w32(0, 0), w16(2, 16, 0, 0), w32(SR * 65536), esds)), cx('stts', w32(0, 1, nq, 1024)), cx('stsc', w32(0, ...(grupos > 1 && resto !== B ? [2, 1, B, 1, grupos, resto, 1] : [1, 1, grupos > 1 ? B : nq, 1]))), cx('stsz', w32(0, 0, nq, ...tam)), cx('stco', w32(0, pos.length, ...pos))))))); };
+    const t = moov(0).length, total = tam.reduce((a, b) => a + b, 0); return new Blob([ft, moov(ft.length + t + 8), w32(total + 8), txt('mdat'), ...q], { type: 'audio/mp4' });
+  }
+  return { serve, Codifica, abre, atraso, arquivo };
+})();

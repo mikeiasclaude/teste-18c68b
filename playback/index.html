@@ -67,6 +67,8 @@ input[type=range]::-moz-range-track{height:3px;background:var(--linha)}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-12px;border-radius:50%;background:var(--tinta);border:0}
 input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--tinta);border:0}
 .vol{display:grid;grid-template-columns:86px 1fr;align-items:center;border-top:1px solid var(--linha);padding:7px 0;font-weight:500}
+.vol input{background:linear-gradient(var(--cinza),var(--cinza)) 50% 50%/1px 15px no-repeat}
+.autom{display:block;margin:2px 0 16px}
 .par{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .par .b{font-size:16px;padding:10px 4px;white-space:nowrap;min-height:54px;margin-top:10px}
 select{width:100%;min-height:48px;border:1px solid var(--linha);border-radius:2px;background:var(--papel);padding:0 10px;margin-top:6px}
@@ -128,13 +130,17 @@ footer pre{white-space:pre-wrap;word-break:break-word;font:14px/1.45 ui-monospac
 
 <section id="t4" hidden>
   <h1 tabindex="-1">Ouça como ficou</h1>
+  <p id="estado" role="status"></p>
+  <div class="barra" id="bjunta" hidden><i></i></div>
   <canvas id="onda4" height="120"></canvas>
   <div class="tempo"><span id="t4a">0:00</span><span id="t4b"></span></div>
   <button class="b" id="tocar">OUVIR</button>
   <div class="bloco">
-    <label class="vol">Voz<input type="range" id="vv" min="0" max="150" value="100"></label>
-    <label class="vol">Playback<input type="range" id="vp" min="0" max="150" value="80"></label>
-    <div class="linha"><div><b id="le">Efeito na voz</b><small>Leve, só para este teste</small></div><button class="chave" role="switch" aria-checked="true" aria-labelledby="le" id="efeito"></button></div>
+    <label class="vol">Voz<input type="range" id="vv" min="0" max="100" value="50"></label>
+    <label class="vol">Playback<input type="range" id="vp" min="0" max="100" value="50"></label>
+    <button class="l autom" id="auto" hidden>Voltar ao volume automático</button>
+    <div class="linha" id="lefeito"><div><b id="le">Efeito na voz</b><small>Leve, só para este teste</small></div><button class="chave" role="switch" aria-checked="true" aria-labelledby="le" id="efeito"></button></div>
+    <div class="linha"><div><b>Voz tratada no Beta</b><small id="strat"></small></div><button class="l" id="trat">TRAZER</button><input type="file" id="arqv" accept="audio/*,.wav,.m4a" hidden></div>
     <div style="border-top:1px solid var(--linha);padding:14px 0"><b style="font-weight:500">A voz está fora do tempo?</b><small class="peq" id="aj"></small>
       <div class="par"><button class="b claro" id="adianta">VOZ ATRASADA</button><button class="b claro" id="atrasa">VOZ ADIANTADA</button></div></div>
   </div>
@@ -145,6 +151,6 @@ footer pre{white-space:pre-wrap;word-break:break-word;font:14px/1.45 ui-monospac
 </section>
 </main>
 <footer>Tudo fica no seu aparelho. Nada é enviado.<br><button class="l" id="copiar">Copiar números do teste</button><pre id="numeros" hidden></pre></footer>
-<script src="conta.js"></script><script src="exemplo.js"></script><script src="app.js"></script>
+<script src="conta.js"></script><script src="exemplo.js"></script><script src="mestre.js"></script><script src="app.js"></script>
 </body>
 </html>
