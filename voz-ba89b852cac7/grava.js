@@ -1,0 +1,1 @@
+(()=>{registerProcessor("grava",class extends AudioWorkletProcessor{constructor(){super(),this.x=new Float32Array(2048),this.n=0}process([r]){let s=r[0];if(s)for(let t=0;t<s.length;t++)this.x[this.n]=s[t],++this.n===2048&&(this.port.postMessage(this.x,[this.x.buffer]),this.x=new Float32Array(2048),this.n=0);return!0}});})();
